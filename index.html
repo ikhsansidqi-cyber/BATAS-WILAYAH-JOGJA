@@ -3,78 +3,107 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peta Kota Yogyakarta</title>
+<title>Peta Kecamatan Kota Yogyakarta</title>
+
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
 <style>
-body { margin:0; font-family:Arial; }
-h2 {
-  background:#166534;
-  color:white;
-  text-align:center;
-  padding:15px;
-  margin:0;
+body {
+    margin: 0;
+    font-family: Arial;
 }
-#map { height:90vh; }
+h2 {
+    background: #166534;
+    color: white;
+    text-align: center;
+    padding: 15px;
+    margin: 0;
+}
+#map {
+    height: 90vh;
+    width: 100%;
+}
 </style>
 </head>
+
 <body>
 
-<h2>PETA BATAS KOTA YOGYAKARTA</h2>
+<h2>PETA SEBARAN KECAMATAN KOTA YOGYAKARTA</h2>
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <script>
 
-const map = L.map('map').setView([-7.797,110.369],12);
+const map = L.map('map').setView([-7.797,110.369],13);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution:'© OpenStreetMap'
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'© OpenStreetMap'
 }).addTo(map);
 
-const url = 'https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KABKOTA_AR/MapServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson';
+// Mengambil batas kecamatan dari BIG
+const url = "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KECAMATAN_AR/MapServer/0/query?where=WADMPR%20LIKE%20%27%25Yogyakarta%25%27&outFields=*&returnGeometry=true&outSR=4326&f=geojson";
+
+const warna = [
+    "#ff9999", "#99ccff", "#99ff99", "#ffcc99",
+    "#cc99ff", "#ffff99", "#66cccc", "#ff99cc",
+    "#b3b3ff", "#c2e0c2", "#ffb3b3", "#d6adff",
+    "#a3d1ff", "#e6ccff"
+];
 
 fetch(url)
 .then(response => {
-  if (!response.ok) throw new Error('Server BIG bermasalah');
-  return response.json();
+    if (!response.ok) throw new Error("Data BIG tidak tersedia");
+    return response.json();
 })
 .then(data => {
 
-  const hasil = data.features.filter(f => {
-    const p = f.properties || {};
-    const nama = (
-      (p.WADMKK || '') + ' ' +
-      (p.NAMOBJ || '')
-    ).toUpperCase();
+    // Memilih hanya Kota Yogyakarta
+    const kecamatan = data.features.filter(f => {
+        const p = f.properties || {};
+        return (p.WADMKK || "")
+            .toUpperCase().includes("YOGYAKARTA");
+    });
 
-    return nama.includes('YOGYAKARTA');
-  });
-
-  if (hasil.length === 0) {
-    throw new Error('Kota Yogyakarta tidak ditemukan');
-  }
-
-  const batas = L.geoJSON({
-    type:'FeatureCollection',
-    features:hasil
-  }, {
-    style:{
-      color:'red',
-      weight:4,
-      fillColor:'green',
-      fillOpacity:0.35
-    },
-    onEachFeature:(feature, layer) => {
-      layer.bindPopup('Batas wilayah Yogyakarta');
+    if (kecamatan.length === 0) {
+        throw new Error("Data kecamatan tidak ditemukan");
     }
-  }).addTo(map);
 
-  map.fitBounds(batas.getBounds());
+    // Menampilkan setiap kecamatan
+    const batas = L.geoJSON(kecamatan, {
+
+        style: function(feature) {
+            const nama = feature.properties.WADMKC || "";
+            const nomor = [
+                "TEGALREJO", "JETIS", "GONDOKUSUMAN",
+                "DANUREJAN", "GEDONGTENGEN", "NGAMPILAN",
+                "WIROBRAJAN", "MANTRIJERON", "KRATON",
+                "GONDOMANAN", "PAKUALAMAN", "MERGANGSAN",
+                "UMBULHARJO", "KOTAGEDE"
+            ].indexOf(nama.toUpperCase());
+
+            return {
+                color: "#333333",
+                weight: 2,
+                fillColor: warna[nomor >= 0 ? nomor : 0],
+                fillOpacity: 0.65
+            };
+        },
+
+        onEachFeature: function(feature, layer) {
+            const nama = feature.properties.WADMKC || "Kecamatan";
+            layer.bindPopup("<b>Kecamatan " + nama + "</b>");
+            layer.bindTooltip(nama);
+        }
+
+    }).addTo(map);
+
+    map.fitBounds(batas.getBounds());
 
 })
 .catch(error => {
-  console.error(error);
-  alert('Data gagal dimuat. Silakan kirim screenshot.');
+    console.error(error);
+    alert("Data kecamatan gagal dimuat. Kirim screenshot kepada saya.");
 });
 
 </script>
