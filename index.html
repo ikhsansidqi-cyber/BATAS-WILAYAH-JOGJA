@@ -1,111 +1,109 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Peta Kecamatan Kota Yogyakarta</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batas Administrasi Kota Yogyakarta</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
-<style>
-body {
-    margin: 0;
-    font-family: Arial;
-}
-h2 {
-    background: #166534;
-    color: white;
-    text-align: center;
-    padding: 15px;
-    margin: 0;
-}
-#map {
-    height: 90vh;
-    width: 100%;
-}
-</style>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        h2 {
+            background: #166534;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin: 0;
+        }
+
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+    </style>
 </head>
 
 <body>
 
-<h2>PETA SEBARAN KECAMATAN KOTA YOGYAKARTA</h2>
+<h2>PETA BATAS ADMINISTRASI KOTA YOGYAKARTA</h2>
+
 <div id="map"></div>
 
+<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 
-const map = L.map('map').setView([-7.797,110.369],13);
+// Membuat peta
+var map = L.map('map').setView([-7.7972, 110.3688], 12);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-    attribution:'© OpenStreetMap'
+// Peta dasar OpenStreetMap
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
 
-// Mengambil batas kecamatan dari BIG
-const url = "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KECAMATAN_AR/MapServer/0/query?where=WADMPR%20LIKE%20%27%25Yogyakarta%25%27&outFields=*&returnGeometry=true&outSR=4326&f=geojson";
+// URL GeoJSON batas administrasi Kota Yogyakarta
+var batasKota = 
+'https://apiindonesia.id/wilayah-boundary/34.71';
 
-const warna = [
-    "#ff9999", "#99ccff", "#99ff99", "#ffcc99",
-    "#cc99ff", "#ffff99", "#66cccc", "#ff99cc",
-    "#b3b3ff", "#c2e0c2", "#ffb3b3", "#d6adff",
-    "#a3d1ff", "#e6ccff"
-];
-
-fetch(url)
+// Mengambil data GeoJSON
+fetch(batasKota)
 .then(response => {
-    if (!response.ok) throw new Error("Data BIG tidak tersedia");
+    if (!response.ok) {
+        throw new Error('Data batas wilayah gagal dimuat');
+    }
     return response.json();
 })
 .then(data => {
 
-    // Memilih hanya Kota Yogyakarta
-    const kecamatan = data.features.filter(f => {
-        const p = f.properties || {};
-        return (p.WADMKK || "")
-            .toUpperCase().includes("YOGYAKARTA");
-    });
-
-    if (kecamatan.length === 0) {
-        throw new Error("Data kecamatan tidak ditemukan");
-    }
-
-    // Menampilkan setiap kecamatan
-    const batas = L.geoJSON(kecamatan, {
+    // Menampilkan batas administrasi
+    var batasLayer = L.geoJSON(data, {
 
         style: function(feature) {
-            const nama = feature.properties.WADMKC || "";
-            const nomor = [
-                "TEGALREJO", "JETIS", "GONDOKUSUMAN",
-                "DANUREJAN", "GEDONGTENGEN", "NGAMPILAN",
-                "WIROBRAJAN", "MANTRIJERON", "KRATON",
-                "GONDOMANAN", "PAKUALAMAN", "MERGANGSAN",
-                "UMBULHARJO", "KOTAGEDE"
-            ].indexOf(nama.toUpperCase());
-
             return {
-                color: "#333333",
-                weight: 2,
-                fillColor: warna[nomor >= 0 ? nomor : 0],
-                fillOpacity: 0.65
+                color: '#d62828',
+                weight: 3,
+                opacity: 1,
+                fillColor: '#f4a261',
+                fillOpacity: 0.20
             };
         },
 
         onEachFeature: function(feature, layer) {
-            const nama = feature.properties.WADMKC || "Kecamatan";
-            layer.bindPopup("<b>Kecamatan " + nama + "</b>");
-            layer.bindTooltip(nama);
+
+            var properties = feature.properties || {};
+
+            var nama = properties.namobj ||
+                       properties.WADMKC ||
+                       properties.name ||
+                       'Kota Yogyakarta';
+
+            layer.bindPopup(
+                '<b>Batas Administrasi</b><br>' +
+                'Wilayah: ' + nama
+            );
+
         }
 
     }).addTo(map);
 
-    map.fitBounds(batas.getBounds());
+    // Menyesuaikan tampilan dengan batas wilayah
+    map.fitBounds(batasLayer.getBounds());
 
 })
 .catch(error => {
-    console.error(error);
-    alert("Data kecamatan gagal dimuat. Kirim screenshot kepada saya.");
+    console.error('Kesalahan:', error);
+    alert('Data batas administrasi tidak dapat dimuat.');
 });
 
 </script>
+
 </body>
 </html>
