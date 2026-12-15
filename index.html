@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Batas Kota Yogyakarta</title>
+
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        h2 {
+            text-align: center;
+            padding: 10px;
+            background: #166534;
+            color: white;
+            margin: 0;
+        }
+
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>PETA BATAS WILAYAH KOTA YOGYAKARTA</h2>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Membuat peta
+    const map = L.map('map').setView([-7.797, 110.369], 12);
+
+    // Peta dasar OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Sumber data batas administrasi BIG
+    const url =
+    'https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_KABKOTA_AR/MapServer/0/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=geojson';
+
+    // Mengambil data GeoJSON
+    fetch(url)
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Gagal mengambil data batas wilayah');
+        }
+        return response.json();
+    })
+    .then(data => {
+
+        // Mencari wilayah Kota Yogyakarta
+        const kota = {
+            type: "FeatureCollection",
+            features: data.features.filter(feature => {
+                const nama = Object.entries(feature.properties || {})
+                    .find(([key]) => key.toLowerCase() === 'namobj');
+
+                return nama &&
+                    nama[1].toString().toUpperCase().includes('YOGYAKARTA');
+            })
+        };
+
+        if (kota.features.length === 0) {
+            throw new Error('Batas Kota Yogyakarta tidak ditemukan');
+        }
+
+        // Menampilkan batas wilayah
+        const batas = L.geoJSON(kota, {
+            style: {
+                color: '#ff0000',
+                weight: 3,
+                fillColor: '#22c55e',
+                fillOpacity: 0.25
+            },
+            onEachFeature: function(feature, layer) {
+                layer.bindPopup('Kota Yogyakarta');
+            }
+        }).addTo(map);
+
+        // Menyesuaikan tampilan peta
+        map.fitBounds(batas.getBounds());
+
+    })
+    .catch(error => {
+        console.error(error);
+        alert('Data batas wilayah gagal dimuat. Silakan coba lagi.');
+    });
+
+</script>
+
+</body>
+</html>
